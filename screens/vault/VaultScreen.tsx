@@ -2,13 +2,14 @@ import React, { useMemo, useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
   TouchableOpacity, TextInput, RefreshControl,
-  ActivityIndicator, Image,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import SkeletonBox from '../../src/components/SkeletonBox';
 import { ColorPalette } from '../../src/constants/colors';
 import { Fonts } from '../../src/constants/typography';
 import { useUserStore } from '../../src/store/useUserStore';
@@ -85,8 +86,9 @@ export default function VaultScreen() {
       ]);
       setEntries(entriesRes.data.entries);
       setCategories(catsRes.data.categories);
-    } catch {
-      // silent
+    } catch (err: any) {
+      const msg = err?.message || err?.response?.data?.error || 'Check your connection';
+      Toast.show({ type: 'error', text1: 'Failed to load vault', text2: msg });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -111,13 +113,7 @@ export default function VaultScreen() {
     ...filtered.filter(e => !e.isFavorite),
   ];
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={Colors.accent} size="large" />
-      </View>
-    );
-  }
+  if (loading) return <VaultSkeleton />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
@@ -275,6 +271,47 @@ export default function VaultScreen() {
         <Ionicons name="add" size={28} color={Colors.white} />
       </TouchableOpacity>
 
+    </SafeAreaView>
+  );
+}
+
+function VaultSkeleton() {
+  const Colors = useThemeStore(s => s.colors);
+  const chipWidths = [60, 80, 70, 90];
+  const entryRow = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 10, paddingHorizontal: 16 };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
+      {/* header */}
+      <View style={{ paddingHorizontal: 20, paddingVertical: 14 }}>
+        <SkeletonBox width={60} height={22} borderRadius={8} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingBottom: 20 }} scrollEnabled={false} showsVerticalScrollIndicator={false}>
+        {/* search bar */}
+        <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
+          <SkeletonBox width="100%" height={44} borderRadius={12} />
+        </View>
+
+        {/* filter chips */}
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginBottom: 16 }}>
+          {chipWidths.map((w, i) => (
+            <SkeletonBox key={i} width={w} height={30} borderRadius={20} />
+          ))}
+        </View>
+
+        {/* entry cards */}
+        {[0,1,2,3,4,5,6].map(i => (
+          <View key={i} style={[entryRow, { borderBottomWidth: 1, borderBottomColor: Colors.border }]}>
+            <SkeletonBox width={40} height={40} borderRadius={10} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <SkeletonBox width={130} height={14} borderRadius={6} />
+              <SkeletonBox width={90} height={11} borderRadius={5} />
+            </View>
+            <SkeletonBox width={50} height={20} borderRadius={10} />
+          </View>
+        ))}
+      </ScrollView>
     </SafeAreaView>
   );
 }

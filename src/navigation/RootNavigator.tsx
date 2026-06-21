@@ -5,6 +5,7 @@ import { useUserStore } from '../store/useUserStore';
 import AppNavigator from './AppNavigator';
 import RegisterScreen from '../../screens/auth/RegisterScreen';
 import LoginScreen from '../../screens/auth/LoginScreen';
+import SetupPINScreen from '../../screens/auth/SetupPINScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -19,6 +20,7 @@ export default function RootNavigator() {
                 <>
                     <Stack.Screen name="Login" component={LoginScreen}/>
                     <Stack.Screen name="Register" component={RegisterScreen}/>
+                    <Stack.Screen name="SetupPIN" component={SetupPINScreen}/>
                 </>
             )}
         </Stack.Navigator>

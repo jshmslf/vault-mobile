@@ -1,17 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity,
-  StyleSheet, ScrollView, ActivityIndicator,
+  StyleSheet, ScrollView,
   KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { ColorPalette } from '../../src/constants/colors';
 import { Fonts } from '../../src/constants/typography';
-import { useUserStore } from '../../src/store/useUserStore';
-import { useMPINStore } from '../../src/store/useMPINStore';
 import { useThemeStore } from '../../src/store/useThemeStore';
-import client from '../../src/api/client';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../src/navigation/types';
 import { useNavigation } from '@react-navigation/native';
@@ -19,7 +16,6 @@ import { useNavigation } from '@react-navigation/native';
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
 export default function RegisterScreen() {
-  const setUser  = useUserStore(s => s.setUser);
   const Colors   = useThemeStore(s => s.colors);
   const styles   = useMemo(() => makeStyles(Colors), [Colors]);
 
@@ -31,8 +27,6 @@ export default function RegisterScreen() {
     surname:        '',
     masterPassword: '',
     confirmPassword:'',
-    appPin:         '',
-    confirmPin:     '',
   });
 
   const [show, setShow] = useState({
@@ -40,17 +34,30 @@ export default function RegisterScreen() {
     confirmPassword: false,
   });
 
-  const [loading, setLoading] = useState(false);
-
   function update(field: keyof typeof form, value: string) {
     setForm(prev => ({ ...prev, [field]: value }));
   }
 
   const navigation = useNavigation<Nav>();
 
-  async function handleRegister() {
+  function handleRegister() {
     if (!form.email || !form.username || !form.firstName || !form.surname) {
       Toast.show({ type: 'error', text1: 'Missing fields', text2: 'Please fill in all required fields.' });
+      return;
+    }
+
+    if (form.masterPassword.length < 8) {
+      Toast.show({ type: 'error', text1: 'Weak password', text2: 'Password must be at least 8 characters.' });
+      return;
+    }
+
+    if (!/[A-Z]/.test(form.masterPassword)) {
+      Toast.show({ type: 'error', text1: 'Weak password', text2: 'Password must contain at least 1 uppercase letter.' });
+      return;
+    }
+
+    if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(form.masterPassword)) {
+      Toast.show({ type: 'error', text1: 'Weak password', text2: 'Password must contain at least 1 special character.' });
       return;
     }
 
@@ -59,44 +66,16 @@ export default function RegisterScreen() {
       return;
     }
 
-    if (form.appPin !== form.confirmPin) {
-      Toast.show({ type: 'error', text1: 'PIN mismatch', text2: 'App PINs do not match.' });
-      return;
-    }
-
-    if (!/^\d{4}$/.test(form.appPin)) {
-      Toast.show({ type: 'error', text1: 'Invalid PIN', text2: 'App PIN must be exactly 4 digits.' });
-      return;
-    }
-
-    try {
-      setLoading(true);
-
-      const { data } = await client.post('/users/register', {
+    navigation.navigate('SetupPIN', {
+      formData: {
         email:          form.email.trim(),
         username:       form.username.trim(),
         firstName:      form.firstName.trim(),
         middleName:     form.middleName.trim() || undefined,
         surname:        form.surname.trim(),
         masterPassword: form.masterPassword,
-        appPin:         form.appPin,
-      });
-
-      setUser(data.user);
-      await useMPINStore.getState().setMPIN(form.appPin);
-
-      Toast.show({
-        type: 'success',
-        text1: 'Welcome to Vault!',
-        text2: `Account created for @${data.user.username}`,
-      });
-
-    } catch (err: any) {
-      const message = err.response?.data?.error || 'Something went wrong.';
-      Toast.show({ type: 'error', text1: 'Registration failed', text2: message });
-    } finally {
-      setLoading(false);
-    }
+      },
+    });
   }
 
   return (
@@ -203,6 +182,7 @@ export default function RegisterScreen() {
                 placeholder="Enter password"
                 placeholderTextColor={Colors.textMuted}
                 secureTextEntry={!show.masterPassword}
+                underlineColorAndroid="transparent"
                 value={form.masterPassword}
                 onChangeText={v => update('masterPassword', v)}
               />
@@ -227,6 +207,7 @@ export default function RegisterScreen() {
                 placeholder="Repeat password"
                 placeholderTextColor={Colors.textMuted}
                 secureTextEntry={!show.confirmPassword}
+                underlineColorAndroid="transparent"
                 value={form.confirmPassword}
                 onChangeText={v => update('confirmPassword', v)}
               />
@@ -243,45 +224,12 @@ export default function RegisterScreen() {
             </View>
           </View>
 
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>App PIN <Text style={styles.required}>*</Text></Text>
-            <Text style={styles.hint}>4-digit PIN to unlock the app</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="e.g. 1234"
-              placeholderTextColor={Colors.textMuted}
-              keyboardType="numeric"
-              maxLength={4}
-              secureTextEntry
-              value={form.appPin}
-              onChangeText={v => update('appPin', v)}
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.label}>Confirm App PIN <Text style={styles.required}>*</Text></Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Repeat PIN"
-              placeholderTextColor={Colors.textMuted}
-              keyboardType="numeric"
-              maxLength={4}
-              secureTextEntry
-              value={form.confirmPin}
-              onChangeText={v => update('confirmPin', v)}
-            />
-          </View>
-
           <TouchableOpacity
-            style={[styles.btn, loading && styles.btnDisabled]}
+            style={styles.btn}
             onPress={handleRegister}
-            disabled={loading}
             activeOpacity={0.8}
           >
-            {loading
-              ? <ActivityIndicator color={Colors.white} />
-              : <Text style={styles.btnText}>Create Vault Account</Text>
-            }
+            <Text style={styles.btnText}>Create Vault Account</Text>
           </TouchableOpacity>
 
         </View>
@@ -372,6 +320,7 @@ function makeStyles(C: ColorPalette) {
       borderWidth: 1,
       borderColor: C.border,
       paddingRight: 12,
+      overflow: 'hidden',
     },
     eyeBtn: {
       padding: 4,

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { AppTabParamList, VaultStackParamList } from "./types";
+import { AppTabParamList, VaultStackParamList, SettingsStackParamList } from "./types";
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeStore } from '../store/useThemeStore';
 import { useVaultStore } from '../store/useVaultStore';
@@ -9,12 +9,25 @@ import VaultScreen from '../../screens/vault/VaultScreen';
 import GeneratorScreen from '../../screens/generator/GeneratorScreen';
 import RemindersScreen from '../../screens/reminders/RemindersScreen';
 import SettingsScreen from '../../screens/settings/SettingsScreen';
+import PrivacyPolicyScreen from '../../screens/settings/PrivacyPolicyScreen';
+import HelpSupportScreen from '../../screens/settings/HelpSupportScreen';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import AddEntryScreen from '../../screens/vault/AddEntryScreen';
 import EntryDetailScreen from '../../screens/vault/EntryDetailScreen';
 import EditEntryScreen from '../../screens/vault/EditEntryScreen';
 
-const VaultStack = createNativeStackNavigator<VaultStackParamList>();
+const VaultStack    = createNativeStackNavigator<VaultStackParamList>();
+const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
+
+function SettingsNavigator() {
+    return (
+        <SettingsStack.Navigator screenOptions={{ headerShown: false }}>
+            <SettingsStack.Screen name="SettingsHome"  component={SettingsScreen} />
+            <SettingsStack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
+            <SettingsStack.Screen name="HelpSupport"   component={HelpSupportScreen} />
+        </SettingsStack.Navigator>
+    );
+}
 
 function VaultNavigator() {
     return (
@@ -68,7 +81,7 @@ export default function AppNavigator() {
                 component={RemindersScreen}
                 options={{ tabBarBadge: overdueCount > 0 ? overdueCount : undefined }}
             />
-            <Tab.Screen name="Settings" component={SettingsScreen}/>
+            <Tab.Screen name="Settings" component={SettingsNavigator}/>
         </Tab.Navigator>
     )
 }

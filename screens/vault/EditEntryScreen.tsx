@@ -18,6 +18,7 @@ import { VaultStackParamList } from '../../src/navigation/types';
 import { LOGO_DEV_KEY } from '../../src/constants/keys';
 import { generatePassword } from '../../src/utils/generatePassword';
 import { useMPINStore } from '../../src/store/useMPINStore';
+import SkeletonBox from '../../src/components/SkeletonBox';
 
 function getStrength(p: string): 'weak' | 'medium' | 'strong' {
   if (p.length === 0) return 'weak';
@@ -194,8 +195,10 @@ export default function EditEntryScreen() {
       try {
         const { data } = await client.get(`/vault/logo-search?q=${encodeURIComponent(q)}`);
         setLogoResults(data.results || []);
-      } catch { /* silent */ }
-      finally { setLogoModalSearching(false); }
+      } catch (err: any) {
+        const msg = err?.message || err?.response?.data?.error || 'Unknown error';
+        Toast.show({ type: 'error', text1: 'Logo search failed', text2: msg });
+      } finally { setLogoModalSearching(false); }
     }, 300);
     return () => clearTimeout(timer);
   }, [logoQuery]);
@@ -273,20 +276,14 @@ export default function EditEntryScreen() {
     }
   }
 
-  if (dataLoading) {
-    return (
-      <View style={{ flex: 1, backgroundColor: Colors.bg, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={Colors.accent} size="large" />
-      </View>
-    );
-  }
+  if (dataLoading) return <EditEntrySkeleton />;
 
   return (
     <>
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
 
         <View style={styles.header}>
@@ -339,7 +336,7 @@ export default function EditEntryScreen() {
               <Text style={styles.label}>Name <Text style={styles.required}>*</Text></Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. GCash (Mother), Netflix"
+                placeholder="e.g. GCash, Netflix"
                 placeholderTextColor={Colors.textMuted}
                 value={form.name}
                 onChangeText={v => updateForm('name', v)}
@@ -584,10 +581,14 @@ export default function EditEntryScreen() {
       {/* Logo search modal */}
       <Modal
         visible={logoModalVisible}
-        animationType="slide"
+        animationType="fade"
         transparent
         onRequestClose={() => setLogoModalVisible(false)}
       >
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
         <View style={styles.logoModalOverlay}>
           <View style={styles.logoModalCard}>
             <View style={styles.logoModalHeader}>
@@ -638,6 +639,7 @@ export default function EditEntryScreen() {
             </ScrollView>
           </View>
         </View>
+        </KeyboardAvoidingView>
       </Modal>
 
     </SafeAreaView>
@@ -708,6 +710,46 @@ export default function EditEntryScreen() {
   );
 }
 
+function EditEntrySkeleton() {
+  const Colors = useThemeStore(s => s.colors);
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
+      {/* header */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border }}>
+        <SkeletonBox width={32} height={32} borderRadius={8} />
+        <SkeletonBox width={80} height={16} borderRadius={6} />
+        <SkeletonBox width={60} height={32} borderRadius={8} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} scrollEnabled={false} showsVerticalScrollIndicator={false}>
+        {/* logo + name row */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <SkeletonBox width={52} height={52} borderRadius={14} />
+          <SkeletonBox width="75%" height={46} borderRadius={12} />
+        </View>
+
+        {/* category chips */}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          {[70, 90, 80].map((w, i) => (
+            <SkeletonBox key={i} width={w} height={32} borderRadius={20} />
+          ))}
+        </View>
+
+        {/* identifier section */}
+        <SkeletonBox width="100%" height={90} borderRadius={14} />
+        <SkeletonBox width="100%" height={90} borderRadius={14} />
+
+        {/* secret section */}
+        <SkeletonBox width="100%" height={120} borderRadius={14} />
+
+        {/* optional fields */}
+        <SkeletonBox width="100%" height={46} borderRadius={12} />
+        <SkeletonBox width="100%" height={80} borderRadius={12} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
 function makeStyles(C: ColorPalette) {
   return StyleSheet.create({
     header: {
@@ -771,13 +813,13 @@ function makeStyles(C: ColorPalette) {
       color: C.accentLight,
       marginTop: 2,
     },
-    logoModalOverlay:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
-    logoModalCard:     { backgroundColor: C.bgCard, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, maxHeight: '70%' },
+    logoModalOverlay:  { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', paddingHorizontal: 20 },
+    logoModalCard:     { backgroundColor: C.bgCard, borderRadius: 20, padding: 20, maxHeight: '75%' },
     logoModalHeader:   { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
     logoModalTitle:    { fontSize: 16, fontFamily: Fonts.headline, color: C.text },
     logoModalSearch:   { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: C.bgInput, borderRadius: 10, borderWidth: 1, borderColor: C.border, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
     logoModalInput:    { flex: 1, fontSize: 14, fontFamily: Fonts.body, color: C.text },
-    logoModalResults:  { flex: 1 },
+    logoModalResults:  { maxHeight: 300 },
     logoResultRow:     { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
     logoResultImg:     { width: 40, height: 40, borderRadius: 10 },
     logoResultInfo:    { flex: 1 },

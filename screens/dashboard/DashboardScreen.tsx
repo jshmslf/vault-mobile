@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useCallback } from 'react';
 import {
   View, Text, ScrollView, StyleSheet,
-  TouchableOpacity, RefreshControl, ActivityIndicator, Image,
+  TouchableOpacity, RefreshControl, Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
@@ -16,6 +16,7 @@ import { maskByLabel } from '../../src/utils/mask';
 import { LOGO_DEV_KEY } from '../../src/constants/keys';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
+import SkeletonBox from '../../src/components/SkeletonBox';
 
 function EntryIcon({ logoDomain, size, accentColor, accentLightColor }: { logoDomain: string | null; size: number; accentColor: string; accentLightColor: string }) {
   const r = size * 0.28;
@@ -90,8 +91,9 @@ export default function DashboardScreen() {
       setStats({ total: all.length, expiringSoon, overdue, favorites });
       setOverdueCount(overdue);
 
-    } catch (err) {
-      Toast.show({ type: 'error', text1: 'Failed to load vault entries' });
+    } catch (err: any) {
+      const msg = err?.message || err?.response?.data?.error || 'Check your connection';
+      Toast.show({ type: 'error', text1: 'Failed to load entries', text2: msg });
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -121,13 +123,7 @@ export default function DashboardScreen() {
   const agingEntries   = entries.filter(e => getPasswordHealth(e.lastChangedAt).status === 'aging');
   const recentEntries  = entries.slice(0, 5);
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={Colors.accent} size="large" />
-      </View>
-    );
-  }
+  if (loading) return <DashboardSkeleton />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
@@ -252,6 +248,56 @@ export default function DashboardScreen() {
         )}
       </View>
 
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function DashboardSkeleton() {
+  const Colors = useThemeStore(s => s.colors);
+  const S = { gap8: { gap: 8 } as const };
+  const row = { flexDirection: 'row' as const, gap: 10 };
+  const entryRow = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 10, paddingHorizontal: 16 };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 18 }} scrollEnabled={false} showsVerticalScrollIndicator={false}>
+        {/* header */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={S.gap8}>
+            <SkeletonBox width={140} height={16} borderRadius={8} />
+            <SkeletonBox width={100} height={12} borderRadius={6} />
+          </View>
+          <SkeletonBox width={40} height={40} borderRadius={20} />
+        </View>
+
+        {/* stat cards 2x2 */}
+        <View style={row}>
+          <SkeletonBox width="48%" height={80} borderRadius={14} />
+          <SkeletonBox width="48%" height={80} borderRadius={14} />
+        </View>
+        <View style={row}>
+          <SkeletonBox width="48%" height={80} borderRadius={14} />
+          <SkeletonBox width="48%" height={80} borderRadius={14} />
+        </View>
+
+        {/* warning card */}
+        <SkeletonBox width="100%" height={80} borderRadius={14} />
+
+        {/* section label */}
+        <SkeletonBox width={80} height={12} borderRadius={6} />
+
+        {/* entry rows */}
+        {[0,1,2,3,4].map(i => (
+          <View key={i} style={entryRow}>
+            <SkeletonBox width={40} height={40} borderRadius={10} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <SkeletonBox width={120} height={14} borderRadius={6} />
+              <SkeletonBox width={80} height={11} borderRadius={5} />
+            </View>
+            <SkeletonBox width={50} height={20} borderRadius={10} />
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );

@@ -20,6 +20,7 @@ import { maskByLabel } from '../../src/utils/mask';
 import { VaultStackParamList } from '../../src/navigation/types';
 import { LOGO_DEV_KEY } from '../../src/constants/keys';
 import MPINGate from '../../src/components/MPINGate';
+import SkeletonBox from '../../src/components/SkeletonBox';
 
 function EntryIcon({ logoDomain, size, accentColor, accentLightColor }: { logoDomain: string | null; size: number; accentColor: string; accentLightColor: string }) {
   const r = size * 0.28;
@@ -149,13 +150,7 @@ export default function EntryDetailScreen() {
     }
   }
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={Colors.accent} size="large" />
-      </View>
-    );
-  }
+  if (loading) return <EntryDetailSkeleton />;
 
   if (!entry) {
     return (
@@ -419,6 +414,53 @@ export default function EntryDetailScreen() {
 
     </SafeAreaView>
     </MPINGate>
+  );
+}
+
+function EntryDetailSkeleton() {
+  const Colors = useThemeStore(s => s.colors);
+  const fieldRow = { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, paddingVertical: 10 };
+  const divider = { height: 1, backgroundColor: Colors.border };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
+      {/* header bar */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: Colors.border }}>
+        <SkeletonBox width={32} height={32} borderRadius={8} />
+        <SkeletonBox width={100} height={16} borderRadius={6} />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <SkeletonBox width={32} height={32} borderRadius={8} />
+          <SkeletonBox width={32} height={32} borderRadius={8} />
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }} scrollEnabled={false} showsVerticalScrollIndicator={false}>
+        {/* entry header */}
+        <View style={{ alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+          <SkeletonBox width={72} height={72} borderRadius={20} />
+          <SkeletonBox width={160} height={18} borderRadius={8} />
+          <SkeletonBox width={80} height={13} borderRadius={6} />
+        </View>
+
+        {/* health card */}
+        <SkeletonBox width="100%" height={64} borderRadius={14} />
+
+        {/* credential cards */}
+        <SkeletonBox width="100%" height={110} borderRadius={14} />
+        <SkeletonBox width="100%" height={110} borderRadius={14} />
+
+        {/* detail rows */}
+        {[0,1,2].map(i => (
+          <View key={i}>
+            <View style={fieldRow}>
+              <SkeletonBox width={70} height={11} borderRadius={5} />
+              <SkeletonBox width={140} height={14} borderRadius={6} />
+            </View>
+            {i < 2 && <View style={divider} />}
+          </View>
+        ))}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 

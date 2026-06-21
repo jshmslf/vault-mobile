@@ -1,22 +1,21 @@
 {
   "expo": {
-    "name": "vault-mobile",
+    "name": "Vault",
     "slug": "vault-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "icon": "./assets/vault-icon.png",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/vault-icon.png",
+        "backgroundColor": "#0d0d14"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "package": "com.jshmslf.vaultmobile"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -24,6 +23,12 @@
     "plugins": [
       "expo-font",
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "0db93fa7-2a2a-4cba-b523-becdd09a295f"
+      }
+    },
+    "owner": "jshmslf"
   }
 }

@@ -99,6 +99,7 @@ export default function LoginScreen() {
                 placeholder="Enter password"
                 placeholderTextColor={Colors.textMuted}
                 secureTextEntry={!showPassword}
+                underlineColorAndroid="transparent"
                 value={masterPassword}
                 onChangeText={setMasterPassword}
               />
@@ -205,6 +206,7 @@ function makeStyles(C: ColorPalette) {
       borderWidth: 1,
       borderColor: C.border,
       paddingRight: 12,
+      overflow: 'hidden',
     },
     eyeBtn: {
       padding: 4,

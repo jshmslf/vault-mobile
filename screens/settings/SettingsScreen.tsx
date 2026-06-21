@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from 'react';
+import React, { useMemo, useState, useRef, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
   TouchableOpacity, Switch, ActivityIndicator, Modal, Animated,
@@ -6,6 +6,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { SettingsStackParamList } from '../../src/navigation/types';
 import { ColorPalette } from '../../src/constants/colors';
 import { Fonts } from '../../src/constants/typography';
 import { useUserStore } from '../../src/store/useUserStore';
@@ -70,12 +73,17 @@ const NUMPAD_ROWS = [
   ['', '0','del'],
 ];
 
+type Nav = NativeStackNavigationProp<SettingsStackParamList>;
+
 export default function SettingsScreen() {
+  const navigation  = useNavigation<Nav>();
   const user        = useUserStore(s => s.user);
   const clearUser   = useUserStore(s => s.clearUser);
-  const { mpinSet, setMPIN, verifyMPIN, clearMPIN } = useMPINStore();
+  const { mpinSet, loadMPIN, setMPIN, verifyMPIN, clearMPIN } = useMPINStore();
   const { isDark, toggleTheme, colors: Colors } = useThemeStore();
   const styles = useMemo(() => makeStyles(Colors), [Colors]);
+
+  useEffect(() => { loadMPIN(); }, []);
 
   const [notifications,        setNotifications]        = useState(true);
   const [biometrics,           setBiometrics]           = useState(false);
@@ -259,6 +267,23 @@ export default function SettingsScreen() {
           <Text style={styles.vaultIdHint}>Share this ID to let others identify your account</Text>
         </View>
 
+        {/* App PIN recommendation */}
+        {!mpinSet && (
+          <TouchableOpacity style={styles.pinWarningCard} onPress={openMPINSetup} activeOpacity={0.8}>
+            <View style={styles.pinWarningIconWrap}>
+              <Ionicons name="shield-outline" size={22} color="#F59E0B" />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.pinWarningTitle}>Protect your Vault</Text>
+              <Text style={styles.pinWarningSub}>Add a 4-digit App PIN for an extra layer of security.</Text>
+            </View>
+            <View style={styles.pinWarningBtn}>
+              <Text style={styles.pinWarningBtnText}>Set Up</Text>
+              <Ionicons name="chevron-forward" size={14} color="#F59E0B" />
+            </View>
+          </TouchableOpacity>
+        )}
+
         {/* Security */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Security</Text>
@@ -266,8 +291,8 @@ export default function SettingsScreen() {
             <SettingRow
               icon="lock-closed-outline"
               iconColor={Colors.accentLight}
-              label="Change Master Password"
-              sublabel="Update your vault master password"
+              label="Change Password"
+              sublabel="Update your vault password"
               onPress={() => handleComingSoon('Change master password')}
               styles={styles}
               Colors={Colors}
@@ -275,7 +300,7 @@ export default function SettingsScreen() {
             <View style={styles.rowDivider} />
             <SettingRow
               icon="keypad-outline"
-              iconColor="#a78bfa"
+              iconColor={Colors.accentLight}
               label={mpinSet ? 'Change App PIN' : 'Set Up App PIN'}
               sublabel={mpinSet ? 'Update your 4-digit unlock PIN' : 'Add a PIN to protect sensitive screens'}
               onPress={openMPINSetup}
@@ -287,7 +312,7 @@ export default function SettingsScreen() {
                 <View style={styles.rowDivider} />
                 <SettingRow
                   icon="lock-open-outline"
-                  iconColor={Colors.danger}
+                  iconColor={Colors.accentLight}
                   label="Remove App PIN"
                   sublabel="Disable PIN protection"
                   onPress={handleRemoveMPIN}
@@ -300,7 +325,7 @@ export default function SettingsScreen() {
             <View style={styles.rowDivider} />
             <SettingRow
               icon="finger-print-outline"
-              iconColor="#67e8f9"
+              iconColor={Colors.accentLight}
               label="Biometric Unlock"
               sublabel="Use fingerprint or Face ID"
               right={
@@ -329,7 +354,7 @@ export default function SettingsScreen() {
           <View style={styles.settingGroup}>
             <SettingRow
               icon="notifications-outline"
-              iconColor={Colors.warning}
+              iconColor={Colors.accentLight}
               label="Password Reminders"
               sublabel="Get notified when passwords are due"
               right={
@@ -356,8 +381,8 @@ export default function SettingsScreen() {
               style={styles.settingRow}
               activeOpacity={1}
             >
-              <View style={[styles.settingIconWrap, { backgroundColor: '#f472b622' }]}>
-                <Ionicons name="color-palette-outline" size={18} color="#f472b6" />
+              <View style={[styles.settingIconWrap, { backgroundColor: Colors.accentLight + '22' }]}>
+                <Ionicons name="color-palette-outline" size={18} color={Colors.accentLight} />
               </View>
               <View style={styles.settingInfo}>
                 <Text style={styles.settingLabel}>Appearance</Text>
@@ -374,7 +399,7 @@ export default function SettingsScreen() {
             <View style={styles.rowDivider} />
             <SettingRow
               icon="language-outline"
-              iconColor="#4ade80"
+              iconColor={Colors.accentLight}
               label="Language"
               sublabel="English"
               onPress={() => handleComingSoon('Language settings')}
@@ -390,7 +415,7 @@ export default function SettingsScreen() {
           <View style={styles.settingGroup}>
             <SettingRow
               icon="cloud-upload-outline"
-              iconColor="#60a5fa"
+              iconColor={Colors.accentLight}
               label="Export Vault"
               sublabel="Download an encrypted backup"
               onPress={() => handleComingSoon('Export vault')}
@@ -400,7 +425,7 @@ export default function SettingsScreen() {
             <View style={styles.rowDivider} />
             <SettingRow
               icon="cloud-download-outline"
-              iconColor="#60a5fa"
+              iconColor={Colors.accentLight}
               label="Import Vault"
               sublabel="Restore from a backup file"
               onPress={() => handleComingSoon('Import vault')}
@@ -410,7 +435,7 @@ export default function SettingsScreen() {
             <View style={styles.rowDivider} />
             <SettingRow
               icon="folder-outline"
-              iconColor="#fb923c"
+              iconColor={Colors.accentLight}
               label="Manage Categories"
               sublabel="Add or remove custom categories"
               onPress={() => handleComingSoon('Manage categories')}
@@ -435,18 +460,18 @@ export default function SettingsScreen() {
             <View style={styles.rowDivider} />
             <SettingRow
               icon="document-text-outline"
-              iconColor={Colors.textMuted}
+              iconColor={Colors.accentLight}
               label="Privacy Policy"
-              onPress={() => handleComingSoon('Privacy policy')}
+              onPress={() => navigation.navigate('PrivacyPolicy')}
               styles={styles}
               Colors={Colors}
             />
             <View style={styles.rowDivider} />
             <SettingRow
               icon="help-circle-outline"
-              iconColor={Colors.textMuted}
+              iconColor={Colors.accentLight}
               label="Help & Support"
-              onPress={() => handleComingSoon('Help & support')}
+              onPress={() => navigation.navigate('HelpSupport')}
               styles={styles}
               Colors={Colors}
             />
@@ -833,5 +858,44 @@ function makeStyles(C: ColorPalette) {
     mpinKey:      { width: 68, height: 68, borderRadius: 16, backgroundColor: C.bgInput, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center' },
     mpinKeyPlaceholder: { width: 68, height: 68 },
     mpinKeyText:  { fontSize: 22, fontFamily: Fonts.headline, color: C.text },
+    pinWarningCard: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      backgroundColor: '#F59E0B15',
+      borderRadius: 14,
+      borderWidth: 1,
+      borderColor: '#F59E0B50',
+      padding: 14,
+      marginBottom: 6,
+    },
+    pinWarningIconWrap: {
+      width: 38,
+      height: 38,
+      borderRadius: 10,
+      backgroundColor: '#F59E0B20',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pinWarningTitle: {
+      fontSize: 13,
+      fontFamily: Fonts.bodyMedium,
+      color: '#F59E0B',
+    },
+    pinWarningSub: {
+      fontSize: 11,
+      fontFamily: Fonts.body,
+      color: C.textMuted,
+    },
+    pinWarningBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 2,
+    },
+    pinWarningBtnText: {
+      fontSize: 13,
+      fontFamily: Fonts.bodyMedium,
+      color: '#F59E0B',
+    },
   });
 }

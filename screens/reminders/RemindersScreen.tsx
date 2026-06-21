@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView,
-  TouchableOpacity, RefreshControl, ActivityIndicator,
+  TouchableOpacity, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import Toast from 'react-native-toast-message';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import SkeletonBox from '../../src/components/SkeletonBox';
 import { ColorPalette } from '../../src/constants/colors';
 import { Fonts } from '../../src/constants/typography';
 import { useUserStore } from '../../src/store/useUserStore';
@@ -104,13 +105,7 @@ export default function RemindersScreen() {
 
   React.useEffect(() => { setOverdueCount(overdueCount); }, [overdueCount]);
 
-  if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator color={Colors.accent} size="large" />
-      </View>
-    );
-  }
+  if (loading) return <RemindersSkeleton />;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
@@ -218,6 +213,51 @@ export default function RemindersScreen() {
             );
           })
         )}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function RemindersSkeleton() {
+  const Colors = useThemeStore(s => s.colors);
+  const entryRow = { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 12, paddingHorizontal: 16 };
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.bg }}>
+      {/* header */}
+      <View style={{ paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 6 }}>
+        <SkeletonBox width={160} height={22} borderRadius={8} />
+        <SkeletonBox width={100} height={13} borderRadius={6} />
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingBottom: 20 }} scrollEnabled={false} showsVerticalScrollIndicator={false}>
+        {/* 3 stat cards */}
+        <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginBottom: 16 }}>
+          <SkeletonBox width="30%" height={70} borderRadius={14} />
+          <SkeletonBox width="30%" height={70} borderRadius={14} />
+          <SkeletonBox width="30%" height={70} borderRadius={14} />
+        </View>
+
+        {/* filter tabs */}
+        <View style={{ flexDirection: 'row', gap: 0, borderBottomWidth: 1, borderBottomColor: Colors.border, marginBottom: 8 }}>
+          {[55, 50, 55, 65].map((w, i) => (
+            <View key={i} style={{ paddingHorizontal: 14, paddingVertical: 10 }}>
+              <SkeletonBox width={w} height={13} borderRadius={6} />
+            </View>
+          ))}
+        </View>
+
+        {/* entry rows */}
+        {[0,1,2,3,4,5].map(i => (
+          <View key={i} style={[entryRow, { borderBottomWidth: 1, borderBottomColor: Colors.border }]}>
+            <View style={{ width: 4, height: 40, borderRadius: 2, backgroundColor: Colors.bgCard }} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <SkeletonBox width={130} height={14} borderRadius={6} />
+              <SkeletonBox width={90} height={11} borderRadius={5} />
+            </View>
+            <SkeletonBox width={55} height={22} borderRadius={20} />
+          </View>
+        ))}
       </ScrollView>
     </SafeAreaView>
   );
